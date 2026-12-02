@@ -1,0 +1,503 @@
+@import "tailwindcss";
+
+/* Class-based dark mode so the masthead toggle can override the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Colours live as plain custom properties and are re-declared under `.dark`;
+ * `inline` makes Tailwind emit `var(--…)` in the utilities rather than copying
+ * the value, so every `bg-paper` / `text-ink` / `border-hairline` follows along.
+ */
+:root {
+  color-scheme: light;
+
+  --paper: #f7f4ee;
+  --surface: #fffdf8;
+  --surface-sunk: #efe9df;
+  --ink: #16120d;
+  --muted: #6c6358;
+  --hairline: #e3dcd0;
+  --hairline-strong: #d2c8b7;
+  --accent: #1f4d3a;
+  --accent-deep: #143527;
+  --accent-soft: #e7efe9;
+  --bubble-in: #ece6db;
+  --alert: #9c3d2e;
+  --alert-soft: #f6e9e5;
+}
+
+/*
+ * Playful extras: the avocado mascot's colours + two confetti pops of colour.
+ * Warm them up in dark mode so they don't go muddy on the dark paper.
+ */
+:root {
+  --avocado-skin: #2c5f3f;
+  --avocado-skin-deep: #1e4530;
+  --avocado-flesh: #d3e5b1;
+  --avocado-pit: #8a5a33;
+  --avocado-pit-light: #b07c4a;
+  --confetti-pink: #e89bb0;
+  --confetti-sun: #e8b64c;
+
+  /* Background blob colours. Light mode keeps the bright confetti pops; dark
+     mode mixes the same hues deep into the paper so they glow softly instead
+     of floating pastel smears on black. */
+  --blob-green: var(--avocado-flesh);
+  --blob-sun: color-mix(in srgb, var(--confetti-sun) 60%, transparent);
+  --blob-pink: color-mix(in srgb, var(--confetti-pink) 45%, transparent);
+}
+
+.dark {
+  --avocado-skin: #4a8a5f;
+  --avocado-skin-deep: #336646;
+  --avocado-flesh: #c6dd9e;
+  --avocado-pit: #9a6a3e;
+  --avocado-pit-light: #c08c56;
+  --confetti-pink: #f0aec1;
+  --confetti-sun: #f0c56a;
+
+  --blob-green: color-mix(in srgb, var(--avocado-skin) 50%, var(--paper));
+  --blob-sun: color-mix(in srgb, var(--confetti-sun) 38%, var(--paper));
+  --blob-pink: color-mix(in srgb, var(--confetti-pink) 38%, var(--paper));
+}
+
+.dark {
+  color-scheme: dark;
+
+  --paper: #100e0b;
+  --surface: #191612;
+  --surface-sunk: #221e19;
+  --ink: #f5f0e7;
+  --muted: #a79c8d;
+  --hairline: #2e2822;
+  --hairline-strong: #423a31;
+  --accent: #79c39c;
+  --accent-deep: #a3d8ba;
+  --accent-soft: #16241c;
+  --bubble-in: #1d1915;
+  --alert: #e79179;
+  --alert-soft: #2a1a16;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-sunk: var(--surface-sunk);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-soft: var(--accent-soft);
+  --color-bubble-in: var(--bubble-in);
+  --color-alert: var(--alert);
+  --color-alert-soft: var(--alert-soft);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+html {
+  background: var(--paper);
+  /* Colour swaps shouldn't strobe while the OS scheme changes under you. */
+  transition: background-color 0.25s ease;
+}
+
+body {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Quiet autofill that matches whichever surface it lands on. */
+input:-webkit-autofill,
+textarea:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 40rem var(--surface) inset;
+  transition: background-color 9999s ease-in-out 0s;
+  caret-color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise {
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Fullscreen step transitions: the incoming screen rises and settles. */
+@keyframes rise-screen {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise-screen {
+  animation: rise-screen 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Sweeping highlight for the result placeholder while Jev is working. */
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-sunk);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--hairline), transparent);
+  animation: sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.soft-pulse {
+  animation: soft-pulse 1.4s ease-in-out infinite;
+}
+
+/* Hairline focus that matches the palette. */
+.focus-ring:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.focus-ring:focus-visible {
+  border-radius: inherit;
+}
+
+/* Hide scrollbars on the horizontal chip rails without losing scrollability. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * ─── Playful layer ────────────────────────────────────────────────────
+ * Mascot choreography, confetti, squishy buttons and floating blobs.
+ * Everything honours prefers-reduced-motion via the global override at
+ * the top of this file.
+ */
+
+/* Idle breathing: a gentle bob so the avocado feels alive. */
+@keyframes avocado-idle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(1.2deg);
+  }
+}
+
+.avocado-idle {
+  animation: avocado-idle 3.2s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+/* Head-tilt when the mascot is curious. */
+@keyframes avocado-tilt {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+.avocado-curious {
+  animation: avocado-tilt 2.8s ease-in-out infinite;
+  transform-origin: 50% 85%;
+}
+
+/* Delighted hop: jump, squash on landing, settle. */
+@keyframes avocado-hop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(2px) scale(1.06, 0.92);
+  }
+  45% {
+    transform: translateY(-16px) scale(0.96, 1.06);
+  }
+  72% {
+    transform: translateY(0) scale(1.04, 0.95);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+.avocado-hop {
+  animation: avocado-hop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  transform-origin: 50% 92%;
+}
+
+/* Thinking wobble: leans side to side like someone puzzling it out. */
+@keyframes avocado-think {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(3deg) translateY(-2px);
+  }
+}
+
+.avocado-think {
+  animation: avocado-think 1.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+/* The leaf wiggles when the avocado is delighted. */
+@keyframes leaf-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+
+.leaf-wiggle {
+  animation: leaf-wiggle 0.45s ease-in-out infinite;
+}
+
+/* Blinking keeps the face feeling watched-alive; long closed phase. */
+@keyframes face-blink {
+  0%,
+  92%,
+  100% {
+    opacity: 1;
+  }
+  95% {
+    opacity: 0.15;
+  }
+}
+
+.face-blink {
+  animation: face-blink 4.6s ease-in-out infinite;
+}
+
+/* Ground shadow: squashes and lifts with the mascot's motion. */
+.pit-shadow {
+  bottom: 1px;
+  width: 56%;
+  height: 7px;
+  animation: shadow-breathe 3.2s ease-in-out infinite;
+}
+
+.pit-shadow-lifted {
+  bottom: 4px;
+  width: 44%;
+  height: 5px;
+  animation: shadow-lift 0.9s ease-in-out infinite;
+}
+
+@keyframes shadow-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(0.92);
+    opacity: 0.35;
+  }
+}
+
+@keyframes shadow-lift {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.4;
+  }
+  30% {
+    transform: scale(0.8);
+    opacity: 0.2;
+  }
+  55% {
+    transform: scale(1.05);
+    opacity: 0.5;
+  }
+}
+
+/* Confetti: fall from the top with per-piece drift, then fade. */
+@keyframes confetti-fall {
+  0% {
+    transform: translate(0, -12px) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift, 0px), 105vh) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  animation: confetti-fall 1.4s ease-in forwards;
+}
+
+/* Floating background blobs: slow, blurred colour pops behind everything. */
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: 0.5;
+  animation: blob-drift 18s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* In dark mode the blobs are baked-down ambience, so let a touch more through. */
+.dark .blob {
+  opacity: 0.6;
+}
+
+@keyframes blob-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(24px, -18px) scale(1.08);
+  }
+  66% {
+    transform: translate(-18px, 14px) scale(0.95);
+  }
+}
+
+/* Squishy button press: scale down on active, pop back on release. */
+.btn-squish {
+  transition:
+    transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.btn-squish:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.btn-squish:not(:disabled) {
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.12);
+}
+
+.btn-squish:active:not(:disabled) {
+  box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.12);
+}
+
+/* Wiggle-in for chips and badges when they first appear. */
+@keyframes wiggle-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.7) rotate(-6deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.wiggle-in {
+  animation: wiggle-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Sticker chip: slightly rotated tag with a fat border, like a label sticker. */
+.sticker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: 9999px;
+  padding: 0.3rem 0.85rem;
+  font-size: 12.5px;
+  background: var(--surface);
+  box-shadow: 2px 2px 0 0 var(--hairline);
+}
+
+.sticker-chip--sun {
+  background: color-mix(in srgb, var(--confetti-sun) 22%, var(--surface));
+  border-color: color-mix(in srgb, var(--confetti-sun) 55%, var(--hairline-strong));
+}
+
+/* Pop-in scale for the result card. */
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.pop-in {
+  animation: pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
