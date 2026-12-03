@@ -14,7 +14,7 @@ next-env.d.ts
 *.pem
 *.tsbuildinfo
 
-# env — never commit credentials, even if this project hardcodes them locally
+# env — local secrets stay out of git; .env.example is the template
 .env
 .env.*
 !.env.example

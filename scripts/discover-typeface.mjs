@@ -4,9 +4,9 @@
  *
  *   node scripts/discover-typeface.mjs
  *
- * Reads credentials from env (TYPEFACE_APPLICATION_ID, TYPEFACE_APPLICATION_SECRET,
- * TYPEFACE_TENANT_ID, optional TYPEFACE_BEARER_TOKEN, optional TYPEFACE_API_BASE),
- * or from src/lib/typeface/config.ts if you hardcoded them there (parsed naively).
+ * Reads credentials from the environment only (TYPEFACE_APPLICATION_ID,
+ * TYPEFACE_APPLICATION_SECRET, TYPEFACE_TENANT_ID, optional TYPEFACE_BEARER_TOKEN,
+ * optional TYPEFACE_API_BASE) — from the shell or a gitignored `.env.local`.
  *
  * Flow:
  *   1. POST /oauth2/token            → bearer token (unless BEARER_TOKEN set)
@@ -14,7 +14,7 @@
  *   3. GET  /orgs/{orgId}/accounts   → teams (accountId)
  *   4. GET  /workspace-service/accounts/{accountId}/projects → projects (projectId)
  *
- * Then paste the printed IDs into src/lib/typeface/config.ts or .env.local.
+ * Then put the printed IDs in `.env.local`.
  */
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -36,40 +36,19 @@ function loadEnvFile() {
   }
 }
 
-function loadHardcoded() {
-  // Naive parse of config.ts so hardcoding credentials there also works.
-  try {
-    const raw = readFileSync(resolve(__dirname, "..", "src/lib/typeface/config.ts"), "utf8");
-    const grab = (key) => {
-      const m = raw.match(new RegExp(`${key}:\\s*"([^"]*)"`));
-      return m ? m[1] : "";
-    };
-    return {
-      tenantId: grab("tenantId"),
-      applicationId: grab("applicationId"),
-      applicationSecret: grab("applicationSecret"),
-      bearerToken: grab("bearerToken"),
-    };
-  } catch {
-    return {};
-  }
-}
-
 loadEnvFile();
-const hardcoded = loadHardcoded();
 
 const env = (name) => (process.env[name] || "").trim();
-const tenantId = env("TYPEFACE_TENANT_ID") || hardcoded.tenantId;
-const applicationId = env("TYPEFACE_APPLICATION_ID") || hardcoded.applicationId;
-const applicationSecret = env("TYPEFACE_APPLICATION_SECRET") || hardcoded.applicationSecret;
-const bearerToken = env("TYPEFACE_BEARER_TOKEN") || hardcoded.bearerToken;
+const tenantId = env("TYPEFACE_TENANT_ID");
+const applicationId = env("TYPEFACE_APPLICATION_ID");
+const applicationSecret = env("TYPEFACE_APPLICATION_SECRET");
+const bearerToken = env("TYPEFACE_BEARER_TOKEN");
 const apiBase = env("TYPEFACE_API_BASE") || "https://api-us.typeface.ai";
 
 if (!bearerToken && (!tenantId || !applicationId || !applicationSecret)) {
   console.error(
     "Missing credentials. Set TYPEFACE_TENANT_ID, TYPEFACE_APPLICATION_ID and\n" +
-      "TYPEFACE_APPLICATION_SECRET in .env.local (see .env.example), or hardcode them\n" +
-      "in src/lib/typeface/config.ts."
+      "TYPEFACE_APPLICATION_SECRET in .env.local (see .env.example).",
   );
   process.exit(1);
 }
@@ -156,5 +135,5 @@ for (const org of orgs) {
   }
 }
 
-console.log("\nNext: paste TYPEFACE_ACCOUNT_ID, TYPEFACE_PROJECT_ID, TYPEFACE_WORKSPACE_ID into");
-console.log("src/lib/typeface/config.ts (or .env.local), then run `npm run dev`.");
+console.log("\nNext: put TYPEFACE_ACCOUNT_ID, TYPEFACE_PROJECT_ID and TYPEFACE_WORKSPACE_ID");
+console.log("in .env.local, then run `npm run dev`.");
