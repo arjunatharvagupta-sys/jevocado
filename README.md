@@ -1,18 +1,64 @@
-# Jevocado on here.now
+# Jevocado
 
-Jevocado is a static site that calls Jev (TypeSafe System One) through
-**here.now's proxy**. No server of its own — the key lives in your here.now
-account, never in the site.
+> You know what you want to say. You just don't know how to say it.
 
-## One-time setup: the secret variable
+Paste the conversation, say what you're going for — *warm but not eager*, *firm without being rude*, *short* — and Jevocado picks the reply that fits.
 
-In the signed-in here.now dashboard, open **Variables** and create:
+Built on [Jev](https://docs.typesafe.ai) (TypeSafe AI's System One) with Next.js, as a static site.
 
-- **Name:** `TYPESAFE_API_KEY`
-- **Value:** your TypeSafe API key
-- **allowedUpstreams:** `api.typesafe.ai` (optional but recommended)
+## The problem it solves
 
-Or with the API:
+Texting has a tone problem. You can write five perfectly reasonable replies and still not know which one lands wrong. Jevocado makes the choice explicit: you give it the message you received, the directions you're considering, and it scores them against your intent — then commits to one, with the reasoning in plain words.
+
+## How it works
+
+1. **You paste the context** — the message or thread you're replying to, plus anything that matters (who it is, what happened before).
+2. **You write your directions** — two or more candidate replies, or the intentions behind them.
+3. **Jevocado evaluates** — one `POST /v1/systemone` call asks a set of structured questions about every candidate at once: which one best fits, how well each matches the intent, whether any of them misreads the tone.
+4. **You get a verdict** — the recommended reply, why it won, and what the others got wrong.
+
+The model never writes your message. It chooses between yours, so the words stay in your voice.
+
+## Run it locally
+
+```bash
+npm install
+cp .env.example .env.local        # add TYPESAFE_API_KEY
+npm run dev                       # Next dev server + the local /ask proxy
+```
+
+`npm run dev` starts two things: the Next dev server, and `scripts/dev-proxy.mjs` on port 3001, which serves the same `/ask` endpoint the production site uses. The app points `NEXT_PUBLIC_ASK_URL` at it inline in `package.json` — deliberately not in `.env.local`, so a dev URL can't leak into a production build.
+
+```bash
+npm run build        # static export → out/
+npm test             # (if configured) typecheck + unit tests
+npm run typecheck    # tsc --noEmit
+```
+
+## How the key is handled
+
+The browser never sees the key. It always POSTs to a **relative `/ask` route**:
+
+| Environment | What serves `/ask` | Where the key lives |
+|---|---|---|
+| Local dev | `scripts/dev-proxy.mjs` | `.env.local` (gitignored) |
+| here.now | the platform proxy, configured by `.herenow/proxy.json` | here.now **Variables**, injected server-side |
+
+```
+Browser ──POST /ask──▶ here.now proxy ──Bearer ${TYPESAFE_API_KEY}──▶ api.typesafe.ai/v1/systemone
+        ◀── JSON ───────────────┘
+```
+
+The prompt construction, choice matching and probability handling all happen in the browser bundle (`src/lib/jev/evaluation.ts`). The proxy is a dumb authenticated forwarder.
+
+## Deploying to here.now
+
+1. `npm run build` → `out/` (a static export: `index.html`, `_next/`, `404.html`).
+2. In the here.now dashboard, open **Variables** and create `TYPESAFE_API_KEY` with your TypeSafe key, and optionally `allowedUpstreams: ["api.typesafe.ai"]`.
+3. Publish as an **authenticated (owned)** site — here.now disables proxy routes on anonymous sites. Visitors still see the site normally.
+4. **Keep the hidden `.herenow/` folder** in every version you publish. It holds `proxy.json`, the manifest that maps `/ask` to the API and injects the auth header. Lose it and `/ask` disappears.
+
+Or create the variable over the API:
 
 ```sh
 curl -sS -X PUT https://here.now/api/v1/me/variables/TYPESAFE_API_KEY \
@@ -21,63 +67,34 @@ curl -sS -X PUT https://here.now/api/v1/me/variables/TYPESAFE_API_KEY \
   -d '{"value":"<YOUR_TYPESAFE_API_KEY>","allowedUpstreams":["api.typesafe.ai"]}'
 ```
 
-The variable resolves server-side when the proxy runs; its value is never
-returned by the API or sent to visitors.
+The manifest rate-limits the proxy to **20 requests per hour per IP**.
 
-## Publishing
+### A note on public sites
 
-1. Extract this archive, **keeping the hidden `.herenow/` folder** — it holds
-   `.herenow/proxy.json`, the manifest that maps the site's `/ask` route to
-   `https://api.typesafe.ai/v1/systemone` and injects
-   `Authorization: Bearer ${TYPESAFE_API_KEY}`.
-2. Publish as an **authenticated (owned) site** — here.now proxy routes are
-   disabled for anonymous sites. This only affects publishing; public visitors
-   still see the site normally.
-3. Publish the folder contents with `index.html` at the site root. The export
-   is a plain static bundle: `index.html`, `_next/`, `404.html`, plus the
-   hidden `.herenow/` folder.
-4. If you publish with the API, check the finalize response's `warnings` array
-   to confirm the proxy manifest was accepted.
+The key is never sent to visitors, but a public page lets anyone call `/ask` and spend your TypeSafe credits. The rate limit curbs casual overuse; it is not access control. Use here.now's password or restricted-site access if only certain people should use it.
 
-Keep `.herenow/proxy.json` in every future version you publish, or `/ask`
-disappears and evaluations will fail with a friendly "proxy isn't active"
-error.
-
-## How it works
+## Project structure
 
 ```
-Browser ──POST /ask──▶ here.now proxy ──Bearer ${TYPESAFE_API_KEY}──▶ api.typesafe.ai/v1/systemone
-        ◀── JSON ───────────────┘
+src/
+  app/                 Next app shell, layout, global styles
+  components/          AssistApp (the flow), ContextPanel, DirectionsEditor,
+                       ResultPanel, ThinkingScreen, Avocado, Confetti, SpeechBubble
+  lib/jev/ask.ts       the single POST to /ask, typed with zod
+  lib/jev/evaluation.ts  question construction + scoring
+scripts/
+  dev-proxy.mjs        the local /ask forwarder
+  discover-typeface.mjs  type exploration helper
 ```
 
-The request/response mapping (prompt construction, choice→direction matching,
-probability handling) all happens in the browser bundle
-(`src/lib/jev/evaluation.ts`); the proxy is a dumb authenticated forwarder.
+State lives in one place — `AssistApp` owns the context and directions, and every panel is a pure view of it. That keeps the whole flow resumable and makes the "try another direction" loop cheap: adding a candidate re-evaluates without re-entering anything.
 
-The manifest rate-limits the proxy to **20 requests/hour per IP**.
+## Notes
 
-## Public-site note
+- Static export only — no server components at runtime, no API routes in the Next app. The host provides the one dynamic route.
+- `zod` validates every response shape, so a schema drift upstream shows up as a clear error instead of a blank panel.
+- The visual language is deliberately soft: an avocado mascot, a speech bubble, confetti when a direction wins. The tone is the product.
 
-The TypeSafe key is never sent to visitors. However, a public page lets any
-visitor call `/ask`, which uses your TypeSafe account. The rate limit curbs
-casual overuse but is not access control — use here.now's password/restricted
-site access if only selected people should use it.
+## License
 
-## Local development
-
-```sh
-npm install
-cp .env.example .env.local   # add your TYPESAFE_API_KEY
-npm run dev                  # next dev + scripts/dev-proxy.mjs (the local /ask)
-```
-
-The dev proxy reads the key from `.env.local` and serves the same `/ask`
-endpoint on port 3001; the dev script points the app's `NEXT_PUBLIC_ASK_URL`
-at it (set inline in `package.json`, never in `.env.local`, so it can't leak
-into a production build).
-
-## Production build
-
-```sh
-npm run build   # emits the static site into out/
-```
+Personal project. Jev / System One is a TypeSafe AI product; this is an independent client.
