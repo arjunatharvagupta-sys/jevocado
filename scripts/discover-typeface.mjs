@@ -38,7 +38,12 @@ function loadEnvFile() {
 
 loadEnvFile();
 
-const env = (name) => (process.env[name] || "").trim();
+// Like dev-proxy.mjs: a value that still reads as a placeholder counts as unset,
+// so a copied .env.example can never be sent to Typeface as a credential.
+const env = (name) => {
+  const value = (process.env[name] || "").trim();
+  return /^YOUR_|^PASTE-/i.test(value) ? "" : value;
+};
 const tenantId = env("TYPEFACE_TENANT_ID");
 const applicationId = env("TYPEFACE_APPLICATION_ID");
 const applicationSecret = env("TYPEFACE_APPLICATION_SECRET");

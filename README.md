@@ -53,7 +53,7 @@ The prompt construction, choice matching and probability handling all happen in 
 ## Deploying to here.now
 
 1. `npm run build` → `out/` (a static export: `index.html`, `_next/`, `404.html`).
-2. In the here.now dashboard, open **Variables** and create `TYPESAFE_API_KEY` with your TypeSafe key, and optionally `allowedUpstreams: ["api.typesafe.ai"]`.
+2. In the here.now dashboard, open **Variables** and create `TYPESAFE_API_KEY` with your TypeSafe key (the real one — a placeholder left there is forwarded as-is and comes back as a 401), and optionally `allowedUpstreams: ["api.typesafe.ai"]`.
 3. Publish as an **authenticated (owned)** site — here.now disables proxy routes on anonymous sites. Visitors still see the site normally.
 4. **Add the `.herenow/proxy.json` manifest.** It maps `/ask` to the API and injects the auth header. It isn't committed in this repo — it's created by the here.now publish flow — and without it `/ask` has nothing to forward to.
 
