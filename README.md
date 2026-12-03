@@ -23,7 +23,7 @@ The model never writes your message. It chooses between yours, so the words stay
 
 ```bash
 npm install
-cp .env.example .env.local        # add TYPESAFE_API_KEY
+cp .env.example .env.local        # then replace YOUR_TYPESAFE_API_KEY with your own key
 npm run dev                       # Next dev server + the local /ask proxy
 ```
 

@@ -32,7 +32,10 @@ function loadEnvFile() {
 
 loadEnvFile();
 
-const API_KEY = (process.env.TYPESAFE_API_KEY || "").trim();
+const RAW_KEY = (process.env.TYPESAFE_API_KEY || "").trim();
+// The value shipped in .env.example — treat it as "no key" so an unedited copy
+// produces the friendly message rather than a 401 from TypeSafe.
+const API_KEY = /^YOUR_|^PASTE-/i.test(RAW_KEY) ? "" : RAW_KEY;
 if (!API_KEY) {
   console.error(
     "\n  No TYPESAFE_API_KEY found. Add it to .env.local (see .env.example)\n  — evaluations will fail with a friendly error until then.\n"
