@@ -68,7 +68,7 @@ curl -sS -X PUT https://here.now/api/v1/me/variables/TYPESAFE_API_KEY \
 
 ### A note on public sites
 
-The key is never sent to visitors, but a public page lets anyone call `/ask` and spend your TypeSafe credits. The rate limit curbs casual overuse; it is not access control. Use here.now's password or restricted-site access if only certain people should use it.
+The key is never sent to visitors, but a public page lets anyone call `/ask` and spend your TypeSafe credits. Use here.now's password or restricted-site access if only certain people should use it.
 
 ## Project structure
 
