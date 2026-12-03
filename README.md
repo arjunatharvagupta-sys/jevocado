@@ -31,7 +31,6 @@ npm run dev                       # Next dev server + the local /ask proxy
 
 ```bash
 npm run build        # static export → out/
-npm test             # (if configured) typecheck + unit tests
 npm run typecheck    # tsc --noEmit
 ```
 
@@ -56,7 +55,7 @@ The prompt construction, choice matching and probability handling all happen in 
 1. `npm run build` → `out/` (a static export: `index.html`, `_next/`, `404.html`).
 2. In the here.now dashboard, open **Variables** and create `TYPESAFE_API_KEY` with your TypeSafe key, and optionally `allowedUpstreams: ["api.typesafe.ai"]`.
 3. Publish as an **authenticated (owned)** site — here.now disables proxy routes on anonymous sites. Visitors still see the site normally.
-4. **Keep the hidden `.herenow/` folder** in every version you publish. It holds `proxy.json`, the manifest that maps `/ask` to the API and injects the auth header. Lose it and `/ask` disappears.
+4. **Add the `.herenow/proxy.json` manifest.** It maps `/ask` to the API and injects the auth header. It isn't committed in this repo — it's created by the here.now publish flow — and without it `/ask` has nothing to forward to.
 
 Or create the variable over the API:
 
@@ -66,8 +65,6 @@ curl -sS -X PUT https://here.now/api/v1/me/variables/TYPESAFE_API_KEY \
   -H "Content-Type: application/json" \
   -d '{"value":"<YOUR_TYPESAFE_API_KEY>","allowedUpstreams":["api.typesafe.ai"]}'
 ```
-
-The manifest rate-limits the proxy to **20 requests per hour per IP**.
 
 ### A note on public sites
 
